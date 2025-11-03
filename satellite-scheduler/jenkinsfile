@@ -1,0 +1,66 @@
+pipeline {
+  agent any
+
+  environment {
+    AZ_CLIENT_ID     = credentials('AZURE_CLIENT_ID')
+    AZ_CLIENT_SECRET = credentials('AZURE_CLIENT_SECRET')
+    AZ_TENANT_ID     = credentials('AZURE_TENANT_ID')
+    AZ_SUBSCRIPTION  = credentials('AZURE_SUBSCRIPTION_ID')
+  }
+
+  stages {
+    stage('Checkout Code') {
+      steps {
+        checkout scm
+      }
+    }
+
+    stage('Terraform - Create Infrastructure') {
+      steps {
+        sh '''
+          set -e
+          echo "Logging into Azure..."
+          az login --service-principal -u $AZ_CLIENT_ID -p $AZ_CLIENT_SECRET --tenant $AZ_TENANT_ID
+          az account set --subscription $AZ_SUBSCRIPTION
+
+          cd infra
+          terraform init -input=false
+          terraform apply -auto-approve -input=false
+          cd ..
+        '''
+      }
+    }
+
+    stage('Deploy Website to Azure') {
+      steps {
+        sh '''
+          set -e
+          STORAGE_NAME=$(terraform -chdir=infra output -raw storage_account_name)
+          RG_NAME=$(terraform -chdir=infra output -raw resource_group_name)
+
+          echo "Getting storage account key..."
+          ACCOUNT_KEY=$(az storage account keys list \
+            --account-name $STORAGE_NAME \
+            --resource-group $RG_NAME \
+            --query "[0].value" -o tsv)
+
+          echo "Uploading web files to Azure Static Website..."
+          az storage blob upload-batch \
+            --account-name $STORAGE_NAME \
+            --account-key "$ACCOUNT_KEY" \
+            --destination '$web' \
+            --source .
+
+          echo "✅ Website deployed successfully!"
+          echo "🌐 URL: https://${STORAGE_NAME}.z13.web.core.windows.net"
+        '''
+      }
+    }
+  }
+
+  post {
+    always {
+      echo "Pipeline finished."
+    }
+  }
+}
