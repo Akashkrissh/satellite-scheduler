@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Satellite Scheduler - Real-time Orbital Communications</title>
+    <meta name="description" content="An interactive 3D satellite communication scheduler with real-time orbital mechanics simulation">
+    <link rel="stylesheet" href="satellite-scheduler.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+    <div id="app" class="app-container">
+        <!-- 3D View Container -->
+        <div class="view-3d">
+            <div id="three-mount" class="three-mount"></div>
+            
+            <!-- Camera Controls -->
+            <div class="camera-controls">
+                <button id="rotate-left" class="control-btn">← Rotate</button>
+                <button id="rotate-right" class="control-btn">Rotate →</button>
+            </div>
+        </div>
+
+        <!-- Control Panel -->
+        <aside class="control-panel">
+            <div class="panel-content">
+                <!-- Header -->
+                <header class="panel-header">
+                    <svg class="header-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M13 7 9 3 5 7l4 4"/>
+                        <path d="m17 11 4 4-4 4-4-4"/>
+                        <path d="m8 12 4 4 6-6-4-4Z"/>
+                        <path d="m16 8 3-3"/>
+                        <path d="M9 21a6 6 0 0 0-6-6"/>
+                    </svg>
+                    <div>
+                        <h1 class="panel-title">Satellite Scheduler</h1>
+                        <p class="panel-subtitle">Real-time orbital comms</p>
+                    </div>
+                </header>
+
+                <!-- Stats Grid -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <svg class="stat-icon stat-icon-time" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/>
+                            <polyline points="12 6 12 12 16 14"/>
+                        </svg>
+                        <div class="stat-value" id="time-value">0s</div>
+                        <div class="stat-label">Time</div>
+                    </div>
+                    <div class="stat-card">
+                        <svg class="stat-icon stat-icon-score" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                            <polyline points="22 4 12 14.01 9 11.01"/>
+                        </svg>
+                        <div class="stat-value" id="score-value">0</div>
+                        <div class="stat-label">Score</div>
+                    </div>
+                    <div class="stat-card">
+                        <svg class="stat-icon stat-icon-missed" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="15" y1="9" x2="9" y2="15"/>
+                            <line x1="9" y1="9" x2="15" y2="15"/>
+                        </svg>
+                        <div class="stat-value" id="missed-value">0</div>
+                        <div class="stat-label">Missed</div>
+                    </div>
+                </div>
+
+                <!-- Control Buttons -->
+                <div class="control-buttons">
+                    <button id="start-pause-btn" class="btn btn-start">Start</button>
+                    <button id="reset-btn" class="btn btn-reset">Reset</button>
+                </div>
+
+                <!-- Speed Control -->
+                <div class="speed-control">
+                    <span class="speed-label">Speed:</span>
+                    <button class="speed-btn speed-active" data-speed="1">1x</button>
+                    <button class="speed-btn" data-speed="2">2x</button>
+                    <button class="speed-btn" data-speed="3">3x</button>
+                </div>
+
+                <!-- Satellites Section -->
+                <section class="satellites-section">
+                    <h2 class="section-title">
+                        <svg class="section-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M13 7 9 3 5 7l4 4"/>
+                            <path d="m17 11 4 4-4 4-4-4"/>
+                            <path d="m8 12 4 4 6-6-4-4Z"/>
+                            <path d="m16 8 3-3"/>
+                            <path d="M9 21a6 6 0 0 0-6-6"/>
+                        </svg>
+                        SATELLITES
+                    </h2>
+                    <div id="satellites-list" class="list-container"></div>
+                </section>
+
+                <!-- Ground Stations Section -->
+                <section class="stations-section">
+                    <h2 class="section-title section-title-stations">
+                        <svg class="section-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="2"/>
+                            <path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/>
+                        </svg>
+                        GROUND STATIONS
+                    </h2>
+                    <div id="stations-list" class="list-container"></div>
+                </section>
+
+                <!-- System Logs Section -->
+                <section class="logs-section">
+                    <h2 class="section-title section-title-logs">
+                        <svg class="section-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="12" y1="16" x2="12" y2="12"/>
+                            <line x1="12" y1="8" x2="12.01" y2="8"/>
+                        </svg>
+                        SYSTEM LOGS
+                    </h2>
+                    <div id="logs-container" class="logs-container">
+                        <div class="log-empty">No activity yet...</div>
+                    </div>
+                </section>
+            </div>
+        </aside>
+    </div>
+
+    <script src="satellite-scheduler.js"></script>
+</body>
+</html>
